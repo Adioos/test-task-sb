@@ -1,0 +1,13 @@
+-- +goose Up
+INSERT INTO subscriptions (id, service_name, price, user_id, start_date, end_date) VALUES
+    ('11111111-1111-1111-1111-111111111111', 'Yandex Plus', 400, '60601fee-2bf1-4721-ae6f-7636e79a0cba', '2025-07-01', NULL),
+    ('22222222-2222-2222-2222-222222222222', 'Netflix', 999, 'a1b2c3d4-e5f6-47a8-89ab-cdef01234567', '2025-01-01', '2025-12-01'),
+    ('33333333-3333-3333-3333-333333333333', 'Spotify', 169, '60601fee-2bf1-4721-ae6f-7636e79a0cba', '2026-03-01', NULL)
+ON CONFLICT (id) DO NOTHING;
+
+-- +goose Down
+DELETE FROM subscriptions WHERE id IN (
+    '11111111-1111-1111-1111-111111111111',
+    '22222222-2222-2222-2222-222222222222',
+    '33333333-3333-3333-3333-333333333333'
+);

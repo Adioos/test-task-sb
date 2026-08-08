@@ -5,7 +5,9 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "$PORT:$APP_PORT"
+      - "${APP_PORT}:${APP_PORT}"
+    env_file:
+      - .env
     volumes:
       - .:/app
       - /app/tmp

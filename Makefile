@@ -31,7 +31,7 @@ fmt:
 	
 # Generate Swagger docs
 swagger:
-	go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g cmd/app/main.go -o docs
+	go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g app/main.go -o docs
 
 # Copy example.env. to .env if .env doesn't exist
 env:
@@ -52,3 +52,10 @@ migrate-up:
 
 migrate-down:
 	docker exec -it $(shell docker-compose -f docker-compose.yml ps -q app) goose down
+
+# Optional seed data (3 example subscriptions), not applied by migrate-up
+seed:
+	docker exec -it $(shell docker-compose -f docker-compose.yml ps -q app) goose -dir ./internal/storage/seeds -no-versioning up
+
+seed-down:
+	docker exec -it $(shell docker-compose -f docker-compose.yml ps -q app) goose -dir ./internal/storage/seeds -no-versioning down
