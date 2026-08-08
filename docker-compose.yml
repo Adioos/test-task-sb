@@ -1,0 +1,45 @@
+services:
+  app:
+    # build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "$PORT:$APP_PORT"
+    volumes:
+      - .:/app
+      - /app/tmp
+    command: air -c .air.toml
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    restart: always
+    ports:
+      - "${DB_PORT}:5432"
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_NAME}" ]
+      interval: 20s
+      retries: 10
+      start_period: 40s
+      timeout: 10s
+
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - $ADMINER_PORT:8080
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
