@@ -134,6 +134,7 @@ func decodeSubscriptionRequest(r *http.Request) (sub *models.Subscription, field
 //	@Param			input	body		SubscriptionRequest	true	"Данные подписки"
 //	@Success		201		{object}	SubscriptionResponse
 //	@Failure		400		{object}	APIError
+//	@Failure		429		{object}	APIError
 //	@Failure		500		{object}	APIError
 //	@Router			/subscriptions [post]
 func (h *SubscriptionHandler) Create(w http.ResponseWriter, r *http.Request) {
@@ -166,6 +167,7 @@ func (h *SubscriptionHandler) Create(w http.ResponseWriter, r *http.Request) {
 //	@Success		200	{object}	SubscriptionResponse
 //	@Failure		400	{object}	APIError
 //	@Failure		404	{object}	APIError
+//	@Failure		429	{object}	APIError
 //	@Failure		500	{object}	APIError
 //	@Router			/subscriptions/{id} [get]
 func (h *SubscriptionHandler) Get(w http.ResponseWriter, r *http.Request) {
@@ -201,6 +203,7 @@ func (h *SubscriptionHandler) Get(w http.ResponseWriter, r *http.Request) {
 //	@Success		200		{object}	SubscriptionResponse
 //	@Failure		400		{object}	APIError
 //	@Failure		404		{object}	APIError
+//	@Failure		429		{object}	APIError
 //	@Failure		500		{object}	APIError
 //	@Router			/subscriptions/{id} [put]
 func (h *SubscriptionHandler) Update(w http.ResponseWriter, r *http.Request) {
@@ -243,6 +246,7 @@ func (h *SubscriptionHandler) Update(w http.ResponseWriter, r *http.Request) {
 //	@Success		204	"No Content"
 //	@Failure		400	{object}	APIError
 //	@Failure		404	{object}	APIError
+//	@Failure		429	{object}	APIError
 //	@Failure		500	{object}	APIError
 //	@Router			/subscriptions/{id} [delete]
 func (h *SubscriptionHandler) Delete(w http.ResponseWriter, r *http.Request) {
@@ -276,6 +280,7 @@ func (h *SubscriptionHandler) Delete(w http.ResponseWriter, r *http.Request) {
 //	@Param			offset	query		int		false	"Смещение"								Example(0)
 //	@Success		200		{object}	SubscriptionListResponse
 //	@Failure		400		{object}	APIError
+//	@Failure		429		{object}	APIError
 //	@Failure		500		{object}	APIError
 //	@Router			/subscriptions [get]
 func (h *SubscriptionHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -333,6 +338,7 @@ func (h *SubscriptionHandler) List(w http.ResponseWriter, r *http.Request) {
 //	@Param			service_name	query		string	false	"Фильтр по названию подписки"			Example(Yandex Plus)
 //	@Success		200				{object}	TotalAPIResponse
 //	@Failure		400				{object}	APIError
+//	@Failure		429				{object}	APIError
 //	@Failure		500				{object}	APIError
 //	@Router			/subscriptions/total [get]
 func (h *SubscriptionHandler) Total(w http.ResponseWriter, r *http.Request) {

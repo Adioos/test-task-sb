@@ -150,6 +150,6 @@ curl -X POST http://localhost:8080/api/subscriptions \
 make tests
 ```
 
-`internal/tests` — unit-тесты без БД: сериализация `MonthYear`, расчёт месяцев для `Total`, HTTP-хендлеры через фейковую реализацию `SubscriptionRepository`.
+`internal/tests` — unit-тесты без БД: сериализация `MonthYear`, HTTP-хендлеры через фейковую реализацию `SubscriptionRepository`.
 
 `internal/middleware` — unit-тесты rate limiting middleware: пропуск запросов в рамках лимита, блокировка при превышении burst, изоляция лимитов по IP.

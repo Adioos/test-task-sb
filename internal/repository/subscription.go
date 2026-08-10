@@ -12,6 +12,7 @@ import (
 	"github.com/Adioos/test-task-sb/internal/models"
 )
 
+
 var ErrNotFound = errors.New("subscription not found")
 
 // ListFilter narrows down the List query.
@@ -152,62 +153,37 @@ func (r *SubscriptionPostgresRepository) List(ctx context.Context, filter ListFi
 
 // Total считает суммарную стоимость подписок, попадающих в период [from, to],
 // с опциональной фильтрацией по пользователю и названию сервиса.
-// Для каждой подписки в сумму идёт цена, умноженная на число месяцев
-// пересечения периода подписки [start_date, end_date] с [from, to].
+// Пересечение периода каждой подписки с [from, to] вычисляется прямо в БД.
 func (r *SubscriptionPostgresRepository) Total(ctx context.Context, filter TotalFilter) (int, error) {
-	query := `
-		SELECT price, start_date, end_date
-		FROM subscriptions
-		WHERE start_date <= $1
-		  AND (end_date IS NULL OR end_date >= $2)`
-
 	from := time.Time(filter.From)
 	to := time.Time(filter.To)
-	args := []any{to, from}
+	args := []any{from, to}
 
+	where := `start_date <= $2 AND (end_date IS NULL OR end_date >= $1)`
 	if filter.UserID != nil {
 		args = append(args, *filter.UserID)
-		query += " AND user_id = $" + strconv.Itoa(len(args))
+		where += " AND user_id = $" + strconv.Itoa(len(args))
 	}
 	if filter.ServiceName != nil {
 		args = append(args, *filter.ServiceName)
-		query += " AND service_name = $" + strconv.Itoa(len(args))
+		where += " AND service_name = $" + strconv.Itoa(len(args))
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return 0, err
-	}
-	defer rows.Close()
+	query := `
+		SELECT COALESCE(SUM(price * (
+			(EXTRACT(YEAR  FROM period_end) - EXTRACT(YEAR  FROM period_start)) * 12 +
+			 EXTRACT(MONTH FROM period_end) - EXTRACT(MONTH FROM period_start) + 1
+		))::int, 0)
+		FROM (
+			SELECT
+				price,
+				GREATEST(start_date, $1)                  AS period_start,
+				LEAST(COALESCE(end_date, $2::date), $2::date) AS period_end
+			FROM subscriptions
+			WHERE ` + where + `
+		) sub`
 
-	total := 0
-	for rows.Next() {
-		var (
-			price int
-			start time.Time
-			end   sql.NullTime
-		)
-		if err := rows.Scan(&price, &start, &end); err != nil {
-			return 0, err
-		}
-
-		periodStart := start
-		if from.After(periodStart) {
-			periodStart = from
-		}
-		periodEnd := to
-		if end.Valid && end.Time.Before(periodEnd) {
-			periodEnd = end.Time
-		}
-
-		if months := MonthsBetween(periodStart, periodEnd) + 1; months > 0 {
-			total += price * months
-		}
-	}
-	return total, rows.Err()
-}
-
-// MonthsBetween возвращает число полных календарных месяцев между a и b.
-func MonthsBetween(a, b time.Time) int {
-	return (b.Year()-a.Year())*12 + int(b.Month()-a.Month())
+	var total int
+	err := r.db.QueryRowContext(ctx, query, args...).Scan(&total)
+	return total, err
 }
