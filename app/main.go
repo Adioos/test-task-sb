@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -48,9 +52,31 @@ func main() {
 	subscriptionHandler := handler.NewSubscriptionHandler(subscriptionRepo, log)
 	mux := router.New(subscriptionHandler, log)
 
-	log.Info("listening", "port", cfg.AppPort)
-	if err := http.ListenAndServe(":"+cfg.AppPort, mux); err != nil {
-		log.Error("server stopped", "error", err)
+	srv := &http.Server{
+		Addr:    ":" + cfg.AppPort,
+		Handler: mux,
+	}
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+
+	go func() {
+		log.Info("listening", "port", cfg.AppPort)
+		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			log.Error("server error", "error", err)
+			os.Exit(1)
+		}
+	}()
+
+	<-quit
+	log.Info("shutting down")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Error("shutdown error", "error", err)
 		os.Exit(1)
 	}
+	log.Info("server stopped")
 }
