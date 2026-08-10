@@ -8,6 +8,7 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 
 	"github.com/Adioos/test-task-sb/internal/handler"
+	"github.com/Adioos/test-task-sb/internal/middleware"
 )
 
 func New(subscriptionHandler *handler.SubscriptionHandler, log *slog.Logger) http.Handler {
@@ -26,7 +27,7 @@ func New(subscriptionHandler *handler.SubscriptionHandler, log *slog.Logger) htt
 
 	mux.Handle("GET /swagger/", httpSwagger.WrapHandler)
 
-	return withLogging(log, mux)
+	return withLogging(log, middleware.RateLimit(10, 20)(mux))
 }
 
 type statusRecorder struct {

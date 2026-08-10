@@ -9,6 +9,7 @@ REST API для учёта подписок пользователей на пл
 - [goose](https://github.com/pressly/goose) — миграции
 - [swaggo/swag](https://github.com/swaggo/swag) + `http-swagger` — Swagger UI
 - `log/slog` — структурированное логирование
+- `golang.org/x/time/rate` — per-IP rate limiting (token bucket)
 - Docker Compose (приложение, Postgres, Adminer), hot-reload через [air](https://github.com/air-verse/air)
 
 ## Структура проекта
@@ -20,6 +21,7 @@ internal/
   models/                         доменная модель Subscription, тип MonthYear (MM-YYYY)
   repository/                     доступ к БД (SubscriptionRepository, Postgres-реализация)
   handler/                        HTTP-хендлеры, валидация, единый формат ответа
+  middleware/                     HTTP-middleware: rate limiting
   router/                         регистрация маршрутов, логирующий middleware
   storage/
     migrations/                   goose-миграции схемы (накатываются всегда)
@@ -115,6 +117,14 @@ make seed        # (опционально) накатить 3 тестовые 
 
 Прочие ошибки (404/500) — только `message`, без `fields`.
 
+При превышении лимита запросов — `429 Too Many Requests`:
+
+```json
+{
+  "error": { "message": "слишком много запросов" }
+}
+```
+
 ### Пример: создание подписки
 
 ```bash
@@ -141,3 +151,5 @@ make tests
 ```
 
 `internal/tests` — unit-тесты без БД: сериализация `MonthYear`, расчёт месяцев для `Total`, HTTP-хендлеры через фейковую реализацию `SubscriptionRepository`.
+
+`internal/middleware` — unit-тесты rate limiting middleware: пропуск запросов в рамках лимита, блокировка при превышении burst, изоляция лимитов по IP.
